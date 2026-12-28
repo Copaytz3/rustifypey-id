@@ -40,7 +40,12 @@ class MiniPlayer extends StatelessWidget {
                           width: 44,
                           height: 44,
                           child: track.artworkUrl != null
-                              ? Image.network(track.artworkUrl!, fit: BoxFit.cover)
+                              ? Image.network(
+                                  track.artworkUrl!,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const Icon(Icons.music_note),
+                                )
                               : Container(
                                   color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
                                   child: const Icon(Icons.music_note),

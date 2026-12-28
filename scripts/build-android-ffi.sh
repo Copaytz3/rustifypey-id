@@ -12,7 +12,7 @@ if command -v cargo-ndk >/dev/null 2>&1; then
   for abi in $ABIS; do
     ARGS+=(-t "$abi")
   done
-  (cd "$ROOT_DIR" && cargo ndk "${ARGS[@]}" -o "$OUT_DIR" build --release -p rustify-ffi)
+  (cd "$ROOT_DIR" && cargo ndk -P 26 "${ARGS[@]}" -o "$OUT_DIR" build --release -p rustify-ffi)
 else
   echo "cargo-ndk not found; install with: cargo install cargo-ndk" >&2
   exit 1

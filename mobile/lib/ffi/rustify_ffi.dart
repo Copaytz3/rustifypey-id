@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:ffi/ffi.dart';
 
@@ -14,8 +15,6 @@ abstract class RustifyBridge {
   Map<String, dynamic> getPlayerState();
 }
 
-typedef _InitNative = Pointer<Utf8> Function(Pointer<Utf8>);
-typedef _InitDart = Pointer<Utf8> Function(Pointer<Utf8>);
 typedef _NoArgNative = Pointer<Utf8> Function();
 typedef _NoArgDart = Pointer<Utf8> Function();
 typedef _StrArgNative = Pointer<Utf8> Function(Pointer<Utf8>);
@@ -23,90 +22,96 @@ typedef _StrArgDart = Pointer<Utf8> Function(Pointer<Utf8>);
 typedef _FreeNative = Void Function(Pointer<Utf8>);
 typedef _FreeDart = void Function(Pointer<Utf8>);
 
+DynamicLibrary _openRustifyLibrary() {
+  if (Platform.isIOS || Platform.isMacOS) {
+    return DynamicLibrary.process();
+  }
+  if (Platform.isAndroid || Platform.isLinux) {
+    return DynamicLibrary.open('librustify_ffi.so');
+  }
+  if (Platform.isWindows) {
+    return DynamicLibrary.open('rustify_ffi.dll');
+  }
+  throw UnsupportedError('Unsupported platform for rustify_ffi');
+}
+
+Map<String, dynamic> _takeJson(Pointer<Utf8> ptr, _FreeDart freeString) {
+  if (ptr == nullptr) {
+    return {'ok': false, 'error': 'rustify_ffi returned null'};
+  }
+  try {
+    final raw = ptr.toDartString();
+    final decoded = jsonDecode(raw);
+    if (decoded is Map<String, dynamic>) {
+      return decoded;
+    }
+    return {'ok': false, 'error': 'unexpected JSON payload'};
+  } finally {
+    freeString(ptr);
+  }
+}
+
+Map<String, dynamic> _invokeNoArg(String symbol) {
+  final lib = _openRustifyLibrary();
+  final fn = lib.lookupFunction<_NoArgNative, _NoArgDart>(symbol);
+  final free = lib.lookupFunction<_FreeNative, _FreeDart>('rustify_free_string');
+  return _takeJson(fn(), free);
+}
+
+Map<String, dynamic> _invokeStrArg(String symbol, String arg) {
+  final lib = _openRustifyLibrary();
+  final fn = lib.lookupFunction<_StrArgNative, _StrArgDart>(symbol);
+  final free = lib.lookupFunction<_FreeNative, _FreeDart>('rustify_free_string');
+  final cStr = arg.toNativeUtf8();
+  try {
+    return _takeJson(fn(cStr), free);
+  } finally {
+    malloc.free(cStr);
+  }
+}
+
 class NativeRustifyBridge implements RustifyBridge {
   late final DynamicLibrary _lib;
-  late final _InitDart _init;
-  late final _NoArgDart _startLogin;
-  late final _StrArgDart _pollLogin;
-  late final _NoArgDart _logout;
-  late final _NoArgDart _authStatus;
-  late final _StrArgDart _command;
   late final _NoArgDart _getPlayerState;
   late final _FreeDart _freeString;
 
   NativeRustifyBridge() {
-    _lib = _openLibrary();
-    _init = _lib.lookupFunction<_InitNative, _InitDart>('rustify_init');
-    _startLogin = _lib.lookupFunction<_NoArgNative, _NoArgDart>('rustify_start_login');
-    _pollLogin = _lib.lookupFunction<_StrArgNative, _StrArgDart>('rustify_poll_login');
-    _logout = _lib.lookupFunction<_NoArgNative, _NoArgDart>('rustify_logout');
-    _authStatus = _lib.lookupFunction<_NoArgNative, _NoArgDart>('rustify_auth_status');
-    _command = _lib.lookupFunction<_StrArgNative, _StrArgDart>('rustify_command');
+    _lib = _openRustifyLibrary();
     _getPlayerState =
         _lib.lookupFunction<_NoArgNative, _NoArgDart>('rustify_get_player_state');
     _freeString = _lib.lookupFunction<_FreeNative, _FreeDart>('rustify_free_string');
   }
 
-  static DynamicLibrary _openLibrary() {
-    if (Platform.isIOS || Platform.isMacOS) {
-      return DynamicLibrary.process();
-    }
-    if (Platform.isAndroid || Platform.isLinux) {
-      return DynamicLibrary.open('librustify_ffi.so');
-    }
-    if (Platform.isWindows) {
-      return DynamicLibrary.open('rustify_ffi.dll');
-    }
-    throw UnsupportedError('Unsupported platform for rustify_ffi');
-  }
+  @override
+  Future<Map<String, dynamic>> init(String dataDir) =>
+      Isolate.run(() => _invokeStrArg('rustify_init', dataDir));
 
-  Map<String, dynamic> _takeJson(Pointer<Utf8> ptr) {
-    if (ptr == nullptr) {
-      return {'ok': false, 'error': 'rustify_ffi returned null'};
-    }
-    try {
-      final raw = ptr.toDartString();
-      final decoded = jsonDecode(raw);
-      if (decoded is Map<String, dynamic>) {
-        return decoded;
-      }
-      return {'ok': false, 'error': 'unexpected JSON payload'};
-    } finally {
-      _freeString(ptr);
-    }
-  }
+  @override
+  Future<Map<String, dynamic>> startLogin() =>
+      Isolate.run(() => _invokeNoArg('rustify_start_login'));
 
-  Map<String, dynamic> _callWithString(_StrArgDart fn, String input) {
-    final cStr = input.toNativeUtf8();
-    try {
-      return _takeJson(fn(cStr));
-    } finally {
-      malloc.free(cStr);
-    }
+  @override
+  Future<Map<String, dynamic>> pollLogin(String deviceCode) {
+    final body = jsonEncode({'device_code': deviceCode});
+    return Isolate.run(() => _invokeStrArg('rustify_poll_login', body));
   }
 
   @override
-  Future<Map<String, dynamic>> init(String dataDir) async => _callWithString(_init, dataDir);
+  Future<Map<String, dynamic>> logout() =>
+      Isolate.run(() => _invokeNoArg('rustify_logout'));
 
   @override
-  Future<Map<String, dynamic>> startLogin() async => _takeJson(_startLogin());
+  Future<Map<String, dynamic>> authStatus() =>
+      Isolate.run(() => _invokeNoArg('rustify_auth_status'));
 
   @override
-  Future<Map<String, dynamic>> pollLogin(String deviceCode) async =>
-      _callWithString(_pollLogin, jsonEncode({'device_code': deviceCode}));
+  Future<Map<String, dynamic>> command(Map<String, dynamic> payload) {
+    final body = jsonEncode(payload);
+    return Isolate.run(() => _invokeStrArg('rustify_command', body));
+  }
 
   @override
-  Future<Map<String, dynamic>> logout() async => _takeJson(_logout());
-
-  @override
-  Future<Map<String, dynamic>> authStatus() async => _takeJson(_authStatus());
-
-  @override
-  Future<Map<String, dynamic>> command(Map<String, dynamic> payload) async =>
-      _callWithString(_command, jsonEncode(payload));
-
-  @override
-  Map<String, dynamic> getPlayerState() => _takeJson(_getPlayerState());
+  Map<String, dynamic> getPlayerState() => _takeJson(_getPlayerState(), _freeString);
 }
 
 /// In-memory fake bridge for Flutter unit and widget tests.

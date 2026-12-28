@@ -83,7 +83,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: section.cards.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
+                    separatorBuilder: (context, index) => const SizedBox(width: 12),
                     itemBuilder: (_, idx) {
                       final card = section.cards[idx];
                       return InkWell(
@@ -103,7 +103,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                                 clipBehavior: Clip.antiAlias,
                                 child: card.artworkUrl != null
-                                    ? Image.network(card.artworkUrl!, fit: BoxFit.cover)
+                                    ? Image.network(
+                                        card.artworkUrl!,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (context, error, stackTrace) =>
+                                            const Icon(Icons.music_note, size: 42),
+                                      )
                                     : const Icon(Icons.music_note, size: 42),
                               ),
                               const SizedBox(height: 6),

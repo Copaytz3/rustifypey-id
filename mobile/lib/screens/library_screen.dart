@@ -55,7 +55,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ),
               const SizedBox(height: 12),
               if (ctrl.loadingLibrary && ctrl.libraryPlaylists.isEmpty)
-                const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
+                const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+              else if (ctrl.lastError != null && ctrl.libraryPlaylists.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    children: [
+                      Text(ctrl.lastError!, textAlign: TextAlign.center),
+                      const SizedBox(height: 12),
+                      FilledButton(onPressed: ctrl.loadLibrary, child: const Text('Retry')),
+                    ],
+                  ),
+                ),
               for (final pl in ctrl.libraryPlaylists)
                 ListTile(
                   contentPadding: EdgeInsets.zero,

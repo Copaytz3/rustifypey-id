@@ -98,7 +98,12 @@ class _NowPlayingSheetState extends State<NowPlayingSheet> {
               width: 240,
               height: 240,
               child: track.artworkUrl != null
-                  ? Image.network(track.artworkUrl!, fit: BoxFit.cover)
+                  ? Image.network(
+                      track.artworkUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          const Icon(Icons.album, size: 96),
+                    )
                   : Container(
                       color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
                       child: const Icon(Icons.album, size: 96),
@@ -164,7 +169,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet> {
     return ListView.separated(
       padding: const EdgeInsets.all(20),
       itemCount: lines.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 14),
+      separatorBuilder: (context, index) => const SizedBox(height: 14),
       itemBuilder: (_, i) {
         final isActive = i == active;
         return InkWell(

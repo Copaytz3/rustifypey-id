@@ -59,16 +59,33 @@ class _SearchScreenState extends State<SearchScreen> {
             Expanded(
               child: ctrl.loadingSearch
                   ? const Center(child: CircularProgressIndicator())
-                  : res == null
-                      ? const Center(child: Text('Search Spotify catalog via Rustify'))
-                      : ListView(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
-                          children: [
-                            if (res.tracks.isEmpty && res.albums.isEmpty && res.playlists.isEmpty)
-                              const Padding(
-                                padding: EdgeInsets.all(24),
-                                child: Center(child: Text('No results found')),
+                  : (ctrl.lastError != null && res == null)
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(ctrl.lastError!, textAlign: TextAlign.center),
+                              const SizedBox(height: 12),
+                              FilledButton(
+                                onPressed: () => ctrl.search(_textController.text),
+                                child: const Text('Retry'),
                               ),
+                            ],
+                          ),
+                        )
+                      : res == null
+                          ? const Center(child: Text('Search Spotify catalog via Rustify'))
+                          : ListView(
+                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
+                              children: [
+                                if (res.tracks.isEmpty &&
+                                    res.albums.isEmpty &&
+                                    res.playlists.isEmpty &&
+                                    res.artists.isEmpty)
+                                  const Padding(
+                                    padding: EdgeInsets.all(24),
+                                    child: Center(child: Text('No results found')),
+                                  ),
                             for (var i = 0; i < res.tracks.length; i++)
                               ListTile(
                                 contentPadding: EdgeInsets.zero,

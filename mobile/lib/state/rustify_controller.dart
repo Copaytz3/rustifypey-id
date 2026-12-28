@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:rustify_mobile/ffi/rustify_ffi.dart';
@@ -34,6 +35,7 @@ class RustifyController extends ChangeNotifier {
   List<double> eqBands = [0, 0, 0, 0, 0, 0];
 
   PlayerStateSnapshot playerState = const PlayerStateSnapshot();
+  String? _lastPlayerStateJson;
   Timer? _pollTimer;
 
   static const Map<String, List<double>> eqPresets = {
@@ -64,13 +66,18 @@ class RustifyController extends ChangeNotifier {
   void _startPolling() {
     _pollTimer?.cancel();
     _pollTimer = Timer.periodic(const Duration(milliseconds: 250), (_) {
-      refreshPlayerState();
+      if (loggedIn) {
+        refreshPlayerState();
+      }
     });
   }
 
   void refreshPlayerState() {
     final res = bridge.getPlayerState();
     if (res['ok'] == true && res['data'] is Map<String, dynamic>) {
+      final encoded = jsonEncode(res['data']);
+      if (encoded == _lastPlayerStateJson) return;
+      _lastPlayerStateJson = encoded;
       playerState = PlayerStateSnapshot.fromJson(res['data'] as Map<String, dynamic>);
       notifyListeners();
     }

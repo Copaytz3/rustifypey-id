@@ -3,6 +3,8 @@ import 'package:rustify_mobile/state/rustify_controller.dart';
 
 class RustifyAudioHandler extends BaseAudioHandler with SeekHandler {
   final RustifyController controller;
+  String? _lastMediaUri;
+  String? _lastTransportKey;
 
   RustifyAudioHandler(this.controller) {
     controller.addListener(_syncMediaState);
@@ -13,7 +15,8 @@ class RustifyAudioHandler extends BaseAudioHandler with SeekHandler {
     final snap = controller.playerState;
     final track = snap.nowPlaying;
 
-    if (track != null) {
+    if (track != null && track.uri != _lastMediaUri) {
+      _lastMediaUri = track.uri;
       mediaItem.add(
         MediaItem(
           id: track.uri,
@@ -25,6 +28,10 @@ class RustifyAudioHandler extends BaseAudioHandler with SeekHandler {
         ),
       );
     }
+
+    final transportKey = '${track?.uri}|${snap.playing}|${snap.audioLoading}|${snap.positionMs ~/ 1000}';
+    if (transportKey == _lastTransportKey) return;
+    _lastTransportKey = transportKey;
 
     playbackState.add(
       PlaybackState(

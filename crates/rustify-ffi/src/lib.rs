@@ -100,6 +100,29 @@ pub extern "C" fn rustify_free_string(ptr: *mut c_char) {
     }));
 }
 
+#[cfg(target_os = "android")]
+#[no_mangle]
+pub extern "system" fn Java_io_github_davidonchik_rustify_1mobile_MainActivity_initRustContext(
+    env: jni::JNIEnv,
+    _class: jni::objects::JObject,
+    context: jni::objects::JObject,
+) {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        if let Ok(vm) = env.get_java_vm() {
+            if let Ok(global_ref) = env.new_global_ref(context) {
+                let ctx_ptr = global_ref.as_raw().cast::<std::ffi::c_void>();
+                std::mem::forget(global_ref);
+                unsafe {
+                    ndk_context::initialize_android_context(
+                        vm.get_java_vm_pointer().cast::<std::ffi::c_void>(),
+                        ctx_ptr,
+                    );
+                }
+            }
+        }
+    }));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
