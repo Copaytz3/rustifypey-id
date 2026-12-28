@@ -164,7 +164,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet> {
     return ListView.separated(
       padding: const EdgeInsets.all(20),
       itemCount: lines.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 14),
+      separatorBuilder: (_, _) => const SizedBox(height: 14),
       itemBuilder: (_, i) {
         final isActive = i == active;
         return InkWell(

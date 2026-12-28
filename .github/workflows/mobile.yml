@@ -1,0 +1,90 @@
+name: Mobile (Android & iOS)
+
+on:
+  push:
+    branches: [main, "feat/mobile-*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux audio dev headers for Rust tests
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libpulse-dev
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - name: Run Rust FFI & Core tests
+        run: cargo test -p rustify-core -p rustify-ffi
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Build Android librustify_ffi.so
+        env:
+          RUSTIFY_ANDROID_ABIS: "arm64-v8a armeabi-v7a x86_64"
+        run: bash scripts/build-android-ffi.sh
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Flutter test & build Android APK
+        working-directory: mobile
+        run: |
+          flutter pub get
+          flutter test
+          flutter build apk --release
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustify-android-apk
+          path: mobile/build/app/outputs/flutter-apk/app-release.apk
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+
+      - name: Build iOS RustifyFFI.xcframework
+        run: bash scripts/build-ios-ffi.sh
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Flutter test & build unsigned iOS app
+        working-directory: mobile
+        run: |
+          flutter pub get
+          flutter test
+          flutter build ios --release --no-codesign
+          mkdir -p Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r Rustify-ios-unsigned.ipa Payload
+
+      - name: Upload unsigned iOS IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustify-ios-unsigned-ipa
+          path: mobile/Rustify-ios-unsigned.ipa
