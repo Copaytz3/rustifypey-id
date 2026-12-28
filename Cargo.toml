@@ -6,6 +6,7 @@ members = [
     "crates/rustify-audio",
     "crates/rustify-player",
     "crates/rustify-cli",
+    "crates/rustify-ffi",
     "crates/rustify",
 ]
 

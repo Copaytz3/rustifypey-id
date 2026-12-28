@@ -13,14 +13,39 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Mutex, OnceLock, RwLock};
 use std::time::Duration;
 
 /// What a copy built for oneself is called, from `RUSTIFY_OWN_NAME` at compile time. It keeps its
 /// files and keys apart from those of Rustify, and does not replace itself with a release of it.
 pub const OWN_NAME: Option<&str> = option_env!("RUSTIFY_OWN_NAME");
 
+static DATA_DIR_OVERRIDE: RwLock<Option<PathBuf>> = RwLock::new(None);
+
+/// Override the user data directory at runtime (used on Android/iOS sandboxes).
+pub fn set_data_dir(path: PathBuf) -> Result<(), &'static str> {
+    if path.as_os_str().is_empty() {
+        return Err("data_dir path cannot be empty");
+    }
+    if let Ok(mut guard) = DATA_DIR_OVERRIDE.write() {
+        *guard = Some(path);
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+fn clear_data_dir_override() {
+    if let Ok(mut guard) = DATA_DIR_OVERRIDE.write() {
+        *guard = None;
+    }
+}
+
 pub fn data_dir() -> PathBuf {
+    if let Ok(guard) = DATA_DIR_OVERRIDE.read() {
+        if let Some(dir) = guard.as_ref() {
+            return dir.clone();
+        }
+    }
     #[cfg(windows)]
     {
         let local = std::env::var("LOCALAPPDATA").unwrap_or_else(|_| ".".into());
@@ -418,4 +443,14 @@ mod tests {
         assert_eq!(loaded.last_track_uri, "spotify:track:test");
         let _ = fs::remove_dir_all(&dir);
     }
+
+    #[test]
+    fn set_data_dir_rejects_empty_and_overrides_data_dir() {
+        assert_eq!(set_data_dir(PathBuf::from("")), Err("data_dir path cannot be empty"));
+        let custom = std::env::temp_dir().join(format!("rustify-override-{}", std::process::id()));
+        set_data_dir(custom.clone()).expect("set_data_dir should accept non-empty path");
+        assert_eq!(data_dir(), custom);
+        clear_data_dir_override();
+    }
 }
+
