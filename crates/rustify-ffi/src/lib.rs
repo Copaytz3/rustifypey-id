@@ -1,3 +1,4 @@
+mod commands;
 mod runtime;
 
 use runtime::{runtime, FfiResponse};
@@ -79,6 +80,14 @@ pub extern "C" fn rustify_auth_status() -> *mut c_char {
 #[no_mangle]
 pub extern "C" fn rustify_get_player_state() -> *mut c_char {
     ffi_guard(|| runtime()?.player_state())
+}
+
+#[no_mangle]
+pub extern "C" fn rustify_command(json_cmd: *const c_char) -> *mut c_char {
+    ffi_guard(|| {
+        let raw = read_c_str(json_cmd, "json_cmd")?;
+        commands::dispatch(runtime()?, &raw)
+    })
 }
 
 #[no_mangle]
