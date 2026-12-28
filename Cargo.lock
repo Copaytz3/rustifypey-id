@@ -3369,6 +3369,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustify-ffi"
+version = "0.2.2"
+dependencies = [
+ "rustify-audio",
+ "rustify-core",
+ "rustify-player",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "rustify-player"
 version = "0.2.2"
 dependencies = [
