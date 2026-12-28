@@ -14,16 +14,30 @@ class _NowPlayingSheetState extends State<NowPlayingSheet> {
   static const _eqLabels = ['60Hz', '230Hz', '910Hz', '3.6kHz', '7.5kHz', '14kHz'];
   int _tab = 0; // 0: Player, 1: Lyrics, 2: EQ, 3: Queue
   String? _loadedLyricsFor;
+  final Set<String> _likedUris = {};
+
+  void _ensureLyricsLoaded(String? uri) {
+    if (_tab == 1 && uri != null && uri != _loadedLyricsFor) {
+      _loadedLyricsFor = uri;
+      Future.microtask(() => widget.controller.loadLyrics(uri));
+    }
+  }
 
   void _selectTab(int idx) {
     setState(() => _tab = idx);
-    if (idx == 1) {
-      final uri = widget.controller.playerState.nowPlaying?.uri;
-      if (uri != null && uri != _loadedLyricsFor) {
-        _loadedLyricsFor = uri;
-        widget.controller.loadLyrics(uri);
+    _ensureLyricsLoaded(widget.controller.playerState.nowPlaying?.uri);
+  }
+
+  Future<void> _toggleLike(String uri) async {
+    final nextLiked = !_likedUris.contains(uri);
+    setState(() {
+      if (nextLiked) {
+        _likedUris.add(uri);
+      } else {
+        _likedUris.remove(uri);
       }
-    }
+    });
+    await widget.controller.toggleLike(uri, nextLiked);
   }
 
   String _fmtMs(int ms) {
@@ -41,6 +55,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet> {
         final ctrl = widget.controller;
         final snap = ctrl.playerState;
         final track = snap.nowPlaying;
+        _ensureLyricsLoaded(track?.uri);
 
         return Scaffold(
           appBar: AppBar(
@@ -86,6 +101,7 @@ class _NowPlayingSheetState extends State<NowPlayingSheet> {
     }
     final maxMs = snap.durationMs > 0 ? snap.durationMs.toDouble() : 1.0;
     final curMs = snap.positionMs.toDouble().clamp(0.0, maxMs);
+    final isLiked = _likedUris.contains(track.uri);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -111,9 +127,37 @@ class _NowPlayingSheetState extends State<NowPlayingSheet> {
             ),
           ),
           const SizedBox(height: 24),
-          Text(track.title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold), textAlign: TextAlign.center),
-          const SizedBox(height: 4),
-          Text(track.artistNames, style: const TextStyle(color: Colors.white70), textAlign: TextAlign.center),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      track.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      track.artistNames,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                icon: Icon(
+                  isLiked ? Icons.favorite : Icons.favorite_border,
+                  color: isLiked ? Theme.of(context).colorScheme.primary : Colors.white70,
+                ),
+                onPressed: () => _toggleLike(track.uri),
+              ),
+            ],
+          ),
           const SizedBox(height: 20),
           Slider(
             value: curMs,

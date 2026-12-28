@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rustify_mobile/ffi/rustify_ffi.dart';
 import 'package:rustify_mobile/screens/library_screen.dart';
+import 'package:rustify_mobile/screens/now_playing_sheet.dart';
 import 'package:rustify_mobile/screens/search_screen.dart';
 import 'package:rustify_mobile/state/rustify_controller.dart';
 import 'package:rustify_mobile/theme/rustify_theme.dart';
@@ -80,6 +81,70 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Retry'), findsOneWidget);
+    controller.dispose();
+  });
+
+  testWidgets('NowPlayingSheet has Like button and reloads lyrics when track changes', (tester) async {
+    final bridge = FakeRustifyBridge(
+      lyricsLines: [
+        {'start_ms': 0, 'text': 'Track 1 lyric line'},
+      ],
+      playerStateData: {
+        'now_playing': {
+          'uri': 'spotify:track:1',
+          'title': 'Song One',
+          'artist_names': 'Artist A',
+          'duration_ms': 200000,
+          'explicit': false,
+          'playable': true,
+        },
+        'playing': true,
+        'paused': false,
+        'position_ms': 0,
+        'duration_ms': 200000,
+        'upcoming': [],
+      },
+    );
+    final controller = RustifyController(bridge: bridge);
+    await controller.init('/tmp/test');
+    controller.refreshPlayerState();
+
+    await tester.pumpWidget(MaterialApp(
+      theme: RustifyTheme.build(controller.themeMode),
+      home: NowPlayingSheet(controller: controller),
+    ));
+    await tester.pumpAndSettle();
+
+    // Like button should exist on Player tab
+    expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.favorite_border));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.favorite), findsOneWidget);
+
+    // Switch to Lyrics tab
+    await tester.tap(find.text('Lyrics'));
+    await tester.pumpAndSettle();
+    expect(find.text('Track 1 lyric line'), findsOneWidget);
+
+    // Change track while staying on Lyrics tab -> lyrics must auto-reload
+    bridge.lyricsLines = [
+      {'start_ms': 0, 'text': 'Track 2 new lyric line'},
+    ];
+    bridge.playerStateData = {
+      ...bridge.playerStateData,
+      'now_playing': {
+        'uri': 'spotify:track:2',
+        'title': 'Song Two',
+        'artist_names': 'Artist B',
+        'duration_ms': 180000,
+        'explicit': false,
+        'playable': true,
+      },
+    };
+    controller.refreshPlayerState();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Track 2 new lyric line'), findsOneWidget);
     controller.dispose();
   });
 }

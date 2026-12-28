@@ -171,4 +171,14 @@ mod tests {
             let _ = std::fs::remove_dir_all(&dir);
         }
     }
+
+    #[test]
+    fn invalid_utf8_pointer_returns_json_error() {
+        let bad_bytes: [u8; 4] = [0xff, 0xfe, 0xfd, 0x00];
+        unsafe {
+            let res = take_json(rustify_command(bad_bytes.as_ptr().cast::<c_char>()));
+            assert_eq!(res["ok"], false);
+            assert!(res["error"].as_str().unwrap_or("").contains("UTF-8"));
+        }
+    }
 }
