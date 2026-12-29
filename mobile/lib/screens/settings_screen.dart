@@ -107,6 +107,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
             ),
+            const SizedBox(height: 12),
+            const Card(
+              child: ListTile(
+                title: Text('RustifyPey.id'),
+                subtitle: Text('Customized by RustifyPey.id · Based on Rustify (MIT License)'),
+              ),
+            ),
           ],
         );
       },

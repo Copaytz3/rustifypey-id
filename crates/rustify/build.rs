@@ -49,12 +49,12 @@ fn main() {
     let mut res = winresource::WindowsResource::new();
     res.set_language(0x0409);
     res.set_icon(icon.to_str().expect("icon path"));
-    res.set("ProductName", "Rustify");
-    res.set("FileDescription", "Rustify");
+    res.set("ProductName", "RustifyPey.id");
+    res.set("FileDescription", "RustifyPey.id");
     res.set("OriginalFilename", "Rustify.exe");
-    res.set("InternalName", "Rustify");
-    res.set("CompanyName", "Rustify");
-    res.set("LegalCopyright", "Copyright (c) 2026 Rustify");
-    res.set("Comments", "Rustify - independent Spotify client");
+    res.set("InternalName", "RustifyPey.id");
+    res.set("CompanyName", "RustifyPey.id");
+    res.set("LegalCopyright", "Copyright (c) 2026 RustifyPey.id (MIT)");
+    res.set("Comments", "RustifyPey.id - independent Spotify client");
     res.compile().expect("compile Windows resources");
 }

@@ -20,7 +20,7 @@ Future<void> main() async {
     builder: () => RustifyAudioHandler(controller),
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'io.github.davidonchik.rustify.audio',
-      androidNotificationChannelName: 'Rustify Playback',
+      androidNotificationChannelName: 'RustifyPey.id Playback',
       androidNotificationOngoing: true,
     ),
   );
@@ -39,7 +39,7 @@ class RustifyApp extends StatelessWidget {
       animation: controller,
       builder: (context, _) {
         return MaterialApp(
-          title: 'Rustify',
+          title: 'RustifyPey.id',
           debugShowCheckedModeBanner: false,
           theme: RustifyTheme.build(controller.themeMode),
           home: controller.loggedIn
