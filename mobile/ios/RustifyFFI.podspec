@@ -6,7 +6,7 @@ Pod::Spec.new do |s|
   s.license          = { :type => 'MIT' }
   s.author           = { 'Rustify' => 'https://github.com/Davidonchik/rustify' }
   s.source           = { :path => '.' }
-  s.platform         = :ios, '13.0'
+  s.platform         = :ios, '15.0'
   s.vendored_frameworks = 'Frameworks/RustifyFFI.xcframework'
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
