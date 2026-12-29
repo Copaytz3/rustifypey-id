@@ -20,9 +20,9 @@ class RustifyTheme {
     final Color accent;
     switch (mode) {
       case RustifyThemeMode.liquidGlass:
-        bg = const Color(0xFF0B1020);
-        surface = const Color(0xFF161E34);
-        accent = const Color(0xFF60A5FA);
+        bg = const Color(0xFF12101A);
+        surface = const Color(0xFF1E1B2B);
+        accent = const Color(0xFFC4B5FD); // Desktop Liquid Glass lavender accent
         break;
       case RustifyThemeMode.spotify:
         bg = const Color(0xFF121212);
@@ -39,20 +39,43 @@ class RustifyTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      scaffoldBackgroundColor: bg,
+      scaffoldBackgroundColor: Colors.transparent,
+      canvasColor: bg,
       colorScheme: ColorScheme.dark(
         primary: accent,
+        onPrimary: const Color(0xFF12101A),
         secondary: accent,
         surface: surface,
+        onSurface: Colors.white,
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        foregroundColor: Colors.white,
       ),
       cardTheme: CardThemeData(
-        color: surface,
+        color: Colors.white.withValues(alpha: 0.07),
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.12), width: 0.9),
+        ),
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: surface.withValues(alpha: 0.92),
-        indicatorColor: accent.withValues(alpha: 0.22),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: Colors.white,
+        inactiveTrackColor: Colors.white.withValues(alpha: 0.22),
+        thumbColor: Colors.white,
+        trackHeight: 3.5,
+        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: accent,
+          foregroundColor: const Color(0xFF12101A),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+        ),
       ),
     );
   }

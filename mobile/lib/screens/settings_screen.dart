@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:rustify_mobile/state/rustify_controller.dart';
 import 'package:rustify_mobile/theme/rustify_theme.dart';
+import 'package:rustify_mobile/widgets/glass_surface.dart';
 
 class SettingsScreen extends StatefulWidget {
   final RustifyController controller;
@@ -35,72 +36,80 @@ class _SettingsScreenState extends State<SettingsScreen> {
         final ctrl = widget.controller;
         final cacheMb = (ctrl.cacheBytes / (1024 * 1024)).toStringAsFixed(1);
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 175),
           children: [
-            Text('Settings', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+            const Text(
+              'Settings',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.3),
+            ),
             const SizedBox(height: 16),
-            Card(
+            GlassPanel(
+              borderRadius: 18,
+              opacity: 0.08,
               child: ListTile(
                 leading: const CircleAvatar(child: Icon(Icons.person)),
                 title: Text(ctrl.username ?? 'Spotify Account'),
-                subtitle: const Text('Private sandbox session'),
+                subtitle: Text('Private sandbox session', style: TextStyle(color: Colors.white.withValues(alpha: 0.65))),
                 trailing: TextButton(onPressed: ctrl.logout, child: const Text('Logout')),
               ),
             ),
             const SizedBox(height: 12),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Theme', style: TextStyle(fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        for (final mode in RustifyThemeMode.values)
-                          ChoiceChip(
-                            label: Text(RustifyTheme.label(mode)),
-                            selected: ctrl.themeMode == mode,
-                            onSelected: (_) => ctrl.setThemeMode(mode),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
+            GlassPanel(
+              borderRadius: 18,
+              opacity: 0.08,
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Theme', style: TextStyle(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final mode in RustifyThemeMode.values)
+                        GlassPill(
+                          label: RustifyTheme.label(mode),
+                          selected: ctrl.themeMode == mode,
+                          onTap: () => ctrl.setThemeMode(mode),
+                        ),
+                    ],
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 12),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Audio Quality', style: TextStyle(fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final entry in _qualities.entries)
-                          ChoiceChip(
-                            label: Text(entry.value),
-                            selected: ctrl.audioQuality == entry.key,
-                            onSelected: (_) => ctrl.setAudioQuality(entry.key),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
+            GlassPanel(
+              borderRadius: 18,
+              opacity: 0.08,
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Audio Quality', style: TextStyle(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final entry in _qualities.entries)
+                        GlassPill(
+                          label: entry.value,
+                          selected: ctrl.audioQuality == entry.key,
+                          onTap: () => ctrl.setAudioQuality(entry.key),
+                        ),
+                    ],
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 12),
-            Card(
+            GlassPanel(
+              borderRadius: 18,
+              opacity: 0.08,
               child: ListTile(
                 title: const Text('Audio Cache'),
-                subtitle: Text('$cacheMb MB used'),
+                subtitle: Text('$cacheMb MB used', style: TextStyle(color: Colors.white.withValues(alpha: 0.65))),
                 trailing: OutlinedButton(
                   onPressed: ctrl.clearAudioCache,
                   child: const Text('Clear Cache'),
@@ -108,10 +117,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            const Card(
+            GlassPanel(
+              borderRadius: 18,
+              opacity: 0.08,
               child: ListTile(
-                title: Text('RustifyPey.id'),
-                subtitle: Text('Customized by RustifyPey.id · Based on Rustify (MIT License)'),
+                title: const Text('RustifyPey.id', style: TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: Text(
+                  'Customized by RustifyPey.id · Based on Rustify (MIT License)',
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.65)),
+                ),
               ),
             ),
           ],

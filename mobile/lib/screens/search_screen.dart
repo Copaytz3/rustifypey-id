@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:rustify_mobile/screens/detail_screen.dart';
 import 'package:rustify_mobile/state/rustify_controller.dart';
+import 'package:rustify_mobile/widgets/glass_surface.dart';
 
 class SearchScreen extends StatefulWidget {
   final RustifyController controller;
@@ -41,17 +42,19 @@ class _SearchScreenState extends State<SearchScreen> {
         return Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: TextField(
-                controller: _textController,
-                onChanged: _onChanged,
-                decoration: InputDecoration(
-                  hintText: 'Search tracks, albums, artists...',
-                  prefixIcon: const Icon(Icons.search),
-                  filled: true,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+              child: GlassPanel(
+                borderRadius: 24,
+                opacity: 0.1,
+                blur: 22,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: TextField(
+                  controller: _textController,
+                  onChanged: _onChanged,
+                  decoration: const InputDecoration(
+                    hintText: 'Search songs, artists, podcasts...',
+                    prefixIcon: Icon(Icons.search_rounded),
+                    border: InputBorder.none,
                   ),
                 ),
               ),
@@ -74,9 +77,14 @@ class _SearchScreenState extends State<SearchScreen> {
                           ),
                         )
                       : res == null
-                          ? const Center(child: Text('Search Spotify catalog via Rustify'))
+                          ? Center(
+                              child: Text(
+                                'Search Spotify catalog via RustifyPey.id',
+                                style: TextStyle(color: Colors.white.withValues(alpha: 0.65)),
+                              ),
+                            )
                           : ListView(
-                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
+                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 175),
                               children: [
                                 if (res.tracks.isEmpty &&
                                     res.albums.isEmpty &&
@@ -86,32 +94,60 @@ class _SearchScreenState extends State<SearchScreen> {
                                     padding: EdgeInsets.all(24),
                                     child: Center(child: Text('No results found')),
                                   ),
-                            for (var i = 0; i < res.tracks.length; i++)
-                              ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                leading: const CircleAvatar(child: Icon(Icons.music_note)),
-                                title: Text(res.tracks[i].title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                                subtitle: Text(res.tracks[i].artistNames, maxLines: 1, overflow: TextOverflow.ellipsis),
-                                onTap: () => ctrl.playContext('spotify:search:${res.query}', 'Search', res.tracks, i),
-                              ),
-                            for (final card in [...res.playlists, ...res.albums, ...res.artists])
-                              ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                leading: const CircleAvatar(child: Icon(Icons.album)),
-                                title: Text(card.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                                subtitle: Text('${card.kind} · ${card.subtitle}', maxLines: 1, overflow: TextOverflow.ellipsis),
-                                onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => DetailScreen(
-                                      controller: ctrl,
-                                      uri: card.uri,
-                                      fallbackTitle: card.title,
+                                for (var i = 0; i < res.tracks.length; i++)
+                                  ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: ClipRRect(
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: Container(
+                                        width: 44,
+                                        height: 44,
+                                        color: Colors.white.withValues(alpha: 0.1),
+                                        child: res.tracks[i].artworkUrl != null
+                                            ? Image.network(
+                                                res.tracks[i].artworkUrl!,
+                                                fit: BoxFit.cover,
+                                                errorBuilder: (c, e, s) => const Icon(Icons.music_note),
+                                              )
+                                            : const Icon(Icons.music_note),
+                                      ),
+                                    ),
+                                    title: Text(res.tracks[i].title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                    subtitle: Text(res.tracks[i].artistNames, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                    onTap: () => ctrl.playContext('spotify:search:${res.query}', 'Search', res.tracks, i),
+                                  ),
+                                for (final card in [...res.playlists, ...res.albums, ...res.artists])
+                                  ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: ClipRRect(
+                                      borderRadius: BorderRadius.circular(card.round ? 22 : 8),
+                                      child: Container(
+                                        width: 44,
+                                        height: 44,
+                                        color: Colors.white.withValues(alpha: 0.1),
+                                        child: card.artworkUrl != null
+                                            ? Image.network(
+                                                card.artworkUrl!,
+                                                fit: BoxFit.cover,
+                                                errorBuilder: (c, e, s) => const Icon(Icons.album),
+                                              )
+                                            : const Icon(Icons.album),
+                                      ),
+                                    ),
+                                    title: Text(card.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                    subtitle: Text('${card.kind} · ${card.subtitle}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                                    onTap: () => Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => DetailScreen(
+                                          controller: ctrl,
+                                          uri: card.uri,
+                                          fallbackTitle: card.title,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ),
-                          ],
-                        ),
+                              ],
+                            ),
             ),
           ],
         );
