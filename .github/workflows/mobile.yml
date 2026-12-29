@@ -88,3 +88,40 @@ jobs:
         with:
           name: rustify-ios-unsigned-ipa
           path: mobile/Rustify-ios-unsigned.ipa
+
+  release:
+    needs: [android, ios]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: rustify-android-apk
+          path: dist
+
+      - name: Download iOS IPA
+        uses: actions/download-artifact@v4
+        with:
+          name: rustify-ios-unsigned-ipa
+          path: dist
+
+      - name: Rename release files
+        run: |
+          mv dist/app-release.apk dist/RustifyPey.id-android.apk
+          mv dist/Rustify-ios-unsigned.ipa dist/RustifyPey.id-ios-unsigned.ipa
+
+      - name: Publish public GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete mobile-latest --yes --cleanup-tag || true
+          gh release create mobile-latest \
+            dist/RustifyPey.id-android.apk \
+            dist/RustifyPey.id-ios-unsigned.ipa \
+            --title "RustifyPey.id Mobile (Android APK & iOS IPA)" \
+            --notes "Automated build of RustifyPey.id for Android (.apk) and iOS (.ipa unsigned for AltStore/SideStore)." \
+            --latest
+
